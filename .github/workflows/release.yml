@@ -1,0 +1,106 @@
+name: Release MickyView (Windows & macOS)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.3.0)'
+        required: true
+        default: 'v0.3.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows Installer (x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Download pdfium.dll (win-x64)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path assets/pdfium_tmp | Out-Null
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/bblanchon/pdfium-binaries/releases/latest" -Headers @{ "User-Agent" = "MickyView-CI" }
+          $asset = $rel.assets | Where-Object { $_.name -eq "pdfium-win-x64.tgz" } | Select-Object -First 1
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile assets/pdfium_tmp/pdfium.tgz
+          tar -xzf assets/pdfium_tmp/pdfium.tgz -C assets/pdfium_tmp bin/pdfium.dll
+          Move-Item -Force assets/pdfium_tmp/bin/pdfium.dll assets/pdfium.dll
+          Remove-Item -Recurse -Force assets/pdfium_tmp
+
+      - name: Build Windows Release Installer
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-release.ps1
+
+      - name: Upload Windows Installer to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          files: installer/MickyViewSetup-v*.exe
+
+  build-macos:
+    name: Build macOS App & DMG (Apple Silicon)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Download libpdfium.dylib (mac-arm64)
+        run: |
+          mkdir -p assets/pdfium_tmp
+          URL=$(curl -sL -H "User-Agent: MickyView-CI" https://api.github.com/repos/bblanchon/pdfium-binaries/releases/latest | grep -o '"browser_download_url": "[^"]*pdfium-mac-arm64.tgz"' | head -1 | cut -d'"' -f4)
+          curl -sL "$URL" -o assets/pdfium_tmp/pdfium.tgz
+          tar -xzf assets/pdfium_tmp/pdfium.tgz -C assets/pdfium_tmp lib/libpdfium.dylib
+          mv assets/pdfium_tmp/lib/libpdfium.dylib assets/libpdfium.dylib
+          rm -rf assets/pdfium_tmp
+
+      - name: Build MickyView Manager for macOS
+        run: |
+          cargo build --release --manifest-path app/manager/src-tauri/Cargo.toml
+
+      - name: Package MickyView.app and DMG
+        run: |
+          VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          APP="MickyView.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources"
+          cp app/manager/src-tauri/target/release/MickyViewManager "$APP/Contents/MacOS/MickyView"
+          cp assets/libpdfium.dylib "$APP/Contents/Frameworks/libpdfium.dylib"
+          cp assets/icons/128x128.png "$APP/Contents/Resources/icon.png"
+          cat > "$APP/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>MickyView</string>
+            <key>CFBundleDisplayName</key><string>MickyView</string>
+            <key>CFBundleIdentifier</key><string>com.mickyview.manager</string>
+            <key>CFBundleVersion</key><string>${VERSION}</string>
+            <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+            <key>CFBundleExecutable</key><string>MickyView</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          EOF
+          mkdir -p dmg_stage
+          cp -R "$APP" dmg_stage/
+          ln -s /Applications dmg_stage/Applications
+          hdiutil create -volname "MickyView v${VERSION}" -srcfolder dmg_stage -ov -format UDZO "MickyView-macOS-v${VERSION}.dmg"
+
+      - name: Upload macOS DMG to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          files: MickyView-macOS-v*.dmg

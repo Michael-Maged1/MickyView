@@ -1,0 +1,11 @@
+/target/
+/app/manager/src-tauri/target/
+/crates/installer/target/
+/installer/
+/testdata/
+/assets/pdfium.dll
+/assets/libpdfium.dylib
+*.pdb
+*.log
+.DS_Store
+Thumbs.db

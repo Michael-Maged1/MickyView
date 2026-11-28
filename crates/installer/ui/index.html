@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مثبّت MickyView</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="setup">
+    <header class="header">
+      <div class="brand">
+        <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="38" height="38" fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="29" fill="#0F2B5B" stroke="#E85D2A" stroke-width="3"/>
+          <circle cx="32" cy="32" r="26" stroke="#E8935A" stroke-width="1.2" opacity="0.65"/>
+          <path d="M13 32C18.5 22.5 25 18.5 32 18.5C39 18.5 45.5 22.5 51 32C45.5 41.5 39 45.5 32 45.5C25 45.5 18.5 41.5 13 32Z" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="32" cy="32" r="7.5" fill="#141414" stroke="#E8935A" stroke-width="2.6"/>
+          <circle cx="32" cy="32" r="2.8" fill="#FFFFFF"/>
+        </svg>
+        <div>
+          <h1 class="brand-name" dir="ltr">MickyView</h1>
+          <p class="brand-sub">مصغّرات ومعاينة PSD و PSB و PDF و AI</p>
+        </div>
+      </div>
+      <span class="version-tag" id="version-tag" dir="ltr">v0.2.0</span>
+    </header>
+
+    <!-- Step 1: Ready -->
+    <main class="card" id="step-ready">
+      <h2 class="title">مرحبًا بك في مثبّت MickyView</h2>
+      <p class="desc">سيتم تثبيت البرنامج في مجلد Program Files وتفعيل عرض مصغّرات ومعاينة ملفات التصميم في مستكشف الملفات.</p>
+
+      <div class="info-box">
+        <span class="info-label">مسار التثبيت</span>
+        <span class="info-path" id="install-path" dir="ltr">...</span>
+      </div>
+
+      <ul class="features">
+        <li>عرض مصغّرات ملفات PSD و PSB و PDF و AI في مستكشف الملفات</li>
+        <li>لوحة المعاينة السريعة ومعلومات الملف عند التمرير</li>
+        <li>تطبيق MickyView Manager للتحكم الكامل بدون إنترنت</li>
+      </ul>
+
+      <div class="options">
+        <label class="check-row">
+          <input type="checkbox" id="opt-desktop" checked />
+          <span>إنشاء اختصار على سطح المكتب</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="opt-launch" checked />
+          <span>فتح MickyView Manager بعد التثبيت</span>
+        </label>
+      </div>
+
+      <div class="error-box" id="error-box" hidden></div>
+
+      <div class="actions">
+        <button type="button" class="btn-primary" id="btn-install">تثبيت الآن</button>
+        <button type="button" class="btn-secondary" id="btn-cancel">إلغاء</button>
+      </div>
+    </main>
+
+    <!-- Step 2: Installing -->
+    <main class="card center-card" id="step-progress" hidden>
+      <h2 class="title">جارٍ تثبيت MickyView...</h2>
+      <p class="desc" id="progress-msg">جارٍ التجهيز...</p>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <span class="progress-pct" id="progress-pct" dir="ltr">0%</span>
+    </main>
+
+    <!-- Step 3: Done -->
+    <main class="card center-card" id="step-done" hidden>
+      <div class="done-circle">✓</div>
+      <h2 class="title">تم التثبيت بنجاح</h2>
+      <p class="desc">أصبح MickyView جاهزًا لعرض مصغّرات ومعاينة ملفات التصميم في مستكشف الملفات.</p>
+      <div class="actions center-actions">
+        <button type="button" class="btn-primary" id="btn-finish">إنهاء</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>

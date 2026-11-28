@@ -1,0 +1,12 @@
+[package]
+name = "mickyview-testharness"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "MickyViewTest"
+path = "src/main.rs"
+
+[dependencies]
+mickyview-core = { path = "../core" }
